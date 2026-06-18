@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<!--
+  Key Signature Flash Cards · v0.1.0 · 2026-06-16
+  Fourth app in the musicianship-trainer family. Matches the Music Reading
+  Trainer / Ear Trainer / Harmony & Scales dark-studio house style.
+
+  Levels:
+    1 · Key signatures (sharp + flat methods), major + relative minor named
+    2 · Major (Ionian) scale across a fixed ledger window per clef
+    3 · Natural minor (Aeolian) scale — the RELATIVE minor of the same signature
+
+  Notation note: scales are rendered WINDOW-FILLED edge-to-edge across a fixed
+  pitch window so two ledger lines above AND below appear on every card:
+    Treble: A3 -> C6   |   Bass: C2 -> E4
+  Every note is labeled with its name; ledger-zone names are gold; tonics
+  are highlighted on the notehead (VexFlow setStyle, never CSS fill).
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key Signature Flash Cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.3/build/cjs/vexflow.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tone@14.8.49/build/Tone.js"></script>
+<style>
+  :root {
+    --bg:        #14110f;
+    --surface:   #1e1a17;
+    --surface2:  #252018;
+    --border:    #5a4e3c;
+    --border2:   #6a5c48;
+    --accent:    #d4a24c;
+    --accent-dim:#b8882e;
+    --ink:       #f0e8d8;
+    --ink-dim:   #d0c4b0;
+    --ink-mute:  #9a8c7c;
+    --green:     #5a8a4e;
+    --green-bg:  #1a2e18;
+    --green-ink: #b8d4b0;
+    --red:       #a04040;
+    --red-bg:    #2e1818;
+    --red-ink:   #d4a0a0;
+    --gold-bg:   #2a2010;
+    --gold-ink:  #d4b870;
+    --focus:     #d4a24c;
+    --r:         2px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.55;
+    padding: 1.5rem 1rem 4rem;
+  }
+  .container { max-width: 980px; margin: 0 auto; }
+
+  /* ── HEADER ── */
+  header {
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1rem;
+  }
+  h1 { font-size: 2rem; font-weight: 300; letter-spacing: 0.03em; margin-bottom: 0.2rem; }
+  h1 em { color: var(--accent); font-style: normal; }
+  .subtitle { color: var(--ink-dim); font-style: italic; font-size: 0.95rem; font-weight: 300; }
+
+  /* ── SKIP LINK ── */
+  .skip-link { position: absolute; left: -999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+  .skip-link:focus {
+    position: static; width: auto; height: auto;
+    background: var(--accent); color: #14110f; padding: 0.4rem 0.8rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    display: inline-block; margin-bottom: 0.5rem;
+  }
+
+  /* ── DETAILS / SUMMARY ── */
+  details { background: var(--surface); border: 1px solid var(--border); margin-bottom: 0.75rem; }
+  details > summary {
+    list-style: none; cursor: pointer; padding: 0.8rem 1.2rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent);
+    display: flex; justify-content: space-between; align-items: center;
+    user-select: none; border-bottom: 1px solid transparent;
+  }
+  details[open] > summary { border-bottom-color: var(--border); }
+  details > summary::after { content: "+"; font-size: 1.2rem; color: var(--ink-mute); line-height: 1; }
+  details[open] > summary::after { content: "−"; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:focus { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+  .panel-content { padding: 1.25rem 1.5rem; font-size: 0.9rem; color: var(--ink-dim); }
+  .panel-content h3 {
+    font-size: 0.8rem; font-family: 'JetBrains Mono', monospace; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin: 1.25rem 0 0.45rem;
+  }
+  .panel-content h3:first-child { margin-top: 0; }
+  .panel-content p { margin-bottom: 0.65rem; line-height: 1.6; }
+  .panel-content ul { padding-left: 1.4rem; margin-bottom: 0.65rem; }
+  .panel-content li { margin-bottom: 0.3rem; }
+  .panel-content a { color: var(--accent); text-decoration: underline; }
+  .panel-content strong { color: var(--ink); font-weight: 600; }
+  .panel-content kbd {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 2px;
+    padding: 0.05rem 0.35rem; color: var(--ink);
+  }
+
+  /* ── AUDIO STATUS ── */
+  .audio-status {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 0.65rem 1rem; margin-bottom: 1rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--ink-mute);
+    text-align: center; display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  }
+  .audio-status.loading { border-color: var(--border2); color: var(--accent-dim); }
+  .audio-status.ready { border-color: var(--green); color: var(--green-ink); background: var(--green-bg); }
+  .audio-status.hidden { display: none; }
+  .spinner {
+    display: inline-block; width: 13px; height: 13px;
+    border: 2px solid var(--border2); border-top-color: var(--accent);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── CONTROLS PANEL ── */
+  .controls { background: var(--surface); border: 1px solid var(--border); padding: 1rem 1.25rem 1.1rem; margin-bottom: 0.75rem; }
+  .controls-row { display: flex; flex-wrap: wrap; gap: 1.25rem; align-items: flex-start; }
+  .controls-row + .controls-row { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+  .control-group { display: flex; flex-direction: column; gap: 0.35rem; }
+  .ctrl-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute);
+  }
+
+  /* toggle-row: pill segmented control */
+  .toggle-row { display: flex; border: 1px solid var(--border2); border-radius: var(--r); overflow: hidden; flex-wrap: wrap; }
+  .toggle-row button {
+    background: transparent; border: none; border-right: 1px solid var(--border2);
+    padding: 0.45rem 0.95rem; font-family: 'Fraunces', Georgia, serif; font-size: 0.88rem;
+    cursor: pointer; color: var(--ink-mute); white-space: nowrap; transition: background 0.12s, color 0.12s;
+  }
+  .toggle-row button:last-child { border-right: none; }
+  .toggle-row button.active { background: var(--accent); color: #14110f; font-weight: 600; }
+  .toggle-row button:hover:not(.active):not(:disabled) { background: var(--surface2); color: var(--ink); }
+  .toggle-row button:focus { outline: 2px solid var(--focus); outline-offset: -2px; position: relative; z-index: 1; }
+  .toggle-row button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .mode-help-text {
+    font-size: 0.8rem; color: var(--ink-mute); font-style: italic;
+    padding: 0.45rem 0.7rem; border-left: 2px solid var(--accent-dim);
+    background: var(--surface2); flex-basis: 100%; margin-top: 0.1rem;
+  }
+  .mode-help-text strong { color: var(--ink-dim); font-style: normal; }
+
+  /* Staff containers: white background so VexFlow renders black-on-white without
+     CSS color overrides (overrides break ledger lines). overflow:visible lets
+     high/low ledger notes show outside the SVG box. */
+  .stave-container { background: #ffffff; border-radius: 2px; padding: 4px; overflow-x: auto; }
+  .stave-container svg { overflow: visible !important; display: block; }
+
+  /* ── EXERCISE CARD ── */
+  .exercise { background: var(--surface); border: 1px solid var(--border); padding: 1.5rem 1.5rem 1.25rem; margin-bottom: 0.75rem; }
+  .exercise-header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.4rem; }
+  .exercise-number { font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-mute); font-weight: 600; }
+  .exercise-title { font-size: 1.4rem; font-weight: 400; margin-bottom: 0.25rem; }
+  .exercise-title .minor-name { color: var(--ink-mute); font-size: 1rem; font-style: italic; }
+  .exercise-prompt { color: var(--ink-mute); font-size: 0.88rem; margin-bottom: 1rem; font-style: italic; }
+
+  .stave-container.card-stave { margin-bottom: 1rem; padding-bottom: 0.75rem; }
+
+  /* legend strip under the staff */
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 1rem; align-items: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; letter-spacing: 0.06em;
+    color: var(--ink-mute); margin: 0 0 0.9rem;
+  }
+  .legend .swatch { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .legend .dot { width: 0.7rem; height: 0.7rem; border-radius: 50%; display: inline-block; }
+  .legend .dot.tonic { background: #9c5d0e; }
+  .legend .dot.ledger { background: #d4a24c; }
+  .legend.hidden { display: none; }
+
+  /* ── AUDIO CONTROLS ── */
+  .audio-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.75rem; align-items: center; }
+  .audio-controls button {
+    font-family: 'Fraunces', Georgia, serif; font-size: 0.88rem; cursor: pointer;
+    padding: 0.48rem 1.05rem; border-radius: var(--r); transition: background 0.12s, color 0.12s; letter-spacing: 0.01em;
+  }
+  .audio-controls button:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .audio-controls button:disabled { opacity: 0.38; cursor: not-allowed; }
+  #playBtn { background: var(--accent); color: #14110f; border: none; font-weight: 600; }
+  #playBtn:hover:not(:disabled) { background: #e8b85e; }
+  #playBtn:disabled { background: var(--border2); color: var(--ink-mute); opacity: 1; }
+  .audio-controls button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent-dim); }
+  .audio-controls button.secondary:hover:not(:disabled) { background: var(--surface2); border-color: var(--accent); }
+  .audio-controls button.secondary:disabled { color: var(--ink-mute); border-color: var(--border); background: transparent; opacity: 1; }
+  .audio-toggle {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 0.45rem;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ink-mute);
+  }
+  .audio-toggle button {
+    background: transparent; border: 1px solid var(--border2); color: var(--ink-mute);
+    padding: 0.3rem 0.7rem; border-radius: var(--r); cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; font-weight: 600;
+  }
+  .audio-toggle button.on { background: var(--green-bg); border-color: var(--green); color: var(--green-ink); }
+  .transport-divider { width: 1px; align-self: stretch; min-height: 1.7rem; background: var(--border); margin: 0 0.35rem; }
+  @media (max-width: 460px) { .transport-divider { display: none; } }
+
+  /* ── KEY PICKER ── */
+  .key-picker {
+    font-family: 'Fraunces', Georgia, serif; font-size: 0.88rem;
+    background: var(--surface2); color: var(--ink);
+    border: 1px solid var(--border2); border-radius: var(--r);
+    padding: 0.46rem 0.6rem; cursor: pointer; min-width: 14rem; max-width: 100%;
+  }
+  .key-picker:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .key-picker:hover { border-color: var(--accent-dim); }
+
+  /* ── REVEAL PANEL ── */
+  .reveal-panel { background: var(--surface2); border: 1px solid var(--border); border-left: 3px solid var(--accent-dim); padding: 0.8rem 1rem; margin: 0.4rem 0 0.75rem; }
+  .reveal-panel.hidden { display: none; }
+  .reveal-grid-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); font-weight: 700; margin-bottom: 0.45rem; }
+  .reveal-content { font-size: 0.92rem; }
+  .reveal-content .row { display: flex; align-items: baseline; gap: 0.5rem; margin-bottom: 0.28rem; flex-wrap: wrap; }
+  .reveal-content .row-label { font-family: 'JetBrains Mono', monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-mute); font-weight: 600; min-width: 6.5rem; }
+  .reveal-content .row-value { font-weight: 600; color: var(--ink); }
+  .reveal-content .row-value .alt { color: var(--ink-mute); font-weight: 400; font-style: italic; font-size: 0.86rem; }
+
+  /* ── QUIZ ── */
+  .quiz-grid-wrapper { display: none; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+  .quiz-active .quiz-grid-wrapper { display: flex; }
+  .quiz-grid-label { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-mute); font-weight: 700; }
+  .key-choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.38rem; }
+  @media (min-width: 560px) { .key-choice-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .choice-btn {
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--r);
+    padding: 0.5rem 0.4rem; font-family: 'Fraunces', Georgia, serif; font-size: 0.86rem;
+    cursor: pointer; color: var(--ink-mute); text-align: center;
+    transition: background 0.12s, border-color 0.12s, color 0.12s; min-height: 2.4rem;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--accent-dim); background: var(--surface); color: var(--ink); }
+  .choice-btn:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .choice-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+  .choice-btn.correct { background: var(--green-bg); border-color: var(--green); color: var(--green-ink); font-weight: 600; opacity: 1; }
+  .choice-btn.incorrect { background: var(--red-bg); border-color: var(--red); color: var(--red-ink); font-weight: 600; opacity: 1; }
+
+  .quiz-status { padding: 0.6rem 0.8rem; font-size: 0.86rem; border-left: 3px solid var(--border2); background: var(--surface2); margin-bottom: 0.75rem; line-height: 1.5; }
+  .quiz-status.correct { background: var(--green-bg); border-left-color: var(--green); color: var(--green-ink); }
+  .quiz-status.incorrect { background: var(--red-bg); border-left-color: var(--red); color: var(--red-ink); }
+  .quiz-status.hidden { display: none; }
+  .quiz-status .icon { font-weight: 700; margin-right: 0.25rem; }
+
+  .quiz-metrics { display: none; gap: 1.5rem; flex-wrap: wrap; font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--ink-mute); margin-bottom: 0.75rem; }
+  .quiz-active .quiz-metrics { display: flex; }
+  .quiz-metrics .metric { display: flex; flex-direction: column; gap: 0.1rem; }
+  .quiz-metrics .metric .num { font-size: 1.1rem; color: var(--ink); font-family: 'Fraunces', Georgia, serif; }
+  .quiz-metrics .metric .lbl { text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* Hide the always-on reveal panel while quizzing */
+  .exercise.quiz-active .reveal-panel.learn-reveal { display: none; }
+
+  /* ── NAV ── */
+  .nav { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.65rem 0; margin-bottom: 0.75rem; }
+  .nav button {
+    background: transparent; border: 1px solid var(--border2); border-radius: var(--r);
+    padding: 0.55rem 1.25rem; font-family: 'Fraunces', Georgia, serif; font-size: 0.9rem;
+    cursor: pointer; color: var(--ink-mute); transition: background 0.12s, color 0.12s, border-color 0.12s;
+  }
+  .nav button:hover:not(:disabled) { background: var(--surface2); color: var(--ink); border-color: var(--accent-dim); }
+  .nav button:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .nav button:disabled { color: var(--border2); border-color: var(--border); cursor: not-allowed; }
+  .nav-status { font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; color: var(--ink-mute); text-align: center; }
+
+  /* ── CROSS-LINKS ── */
+  .cross-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .cross-links a {
+    flex: 1; min-width: 200px; text-decoration: none; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--r); padding: 0.7rem 0.9rem;
+    color: var(--ink-dim); transition: border-color 0.12s, background 0.12s;
+  }
+  .cross-links a:hover, .cross-links a:focus-visible { border-color: var(--accent-dim); background: var(--surface2); }
+  .cross-links a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .cross-links .cl-name { display: block; font-size: 0.95rem; color: var(--ink); }
+  .cross-links .cl-desc { display: block; font-size: 0.74rem; color: var(--ink-mute); font-style: italic; }
+
+  /* ── ATTRIBUTION / FOOTER ── */
+  .attribution { margin-top: 1.75rem; padding: 0.9rem 1.25rem; background: var(--surface); border: 1px solid var(--border); font-size: 0.76rem; color: var(--ink-mute); line-height: 1.6; }
+  .attribution h4 { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-dim); font-weight: 700; margin-bottom: 0.35rem; }
+  .attribution p { margin-bottom: 0.2rem; }
+  .attribution a { color: var(--accent); text-decoration: underline; }
+  footer { margin-top: 1.75rem; color: var(--ink-mute); font-size: 0.78rem; font-style: italic; text-align: center; }
+  footer a { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.15s; }
+  footer a:hover, footer a:focus-visible { border-bottom-color: var(--accent); }
+  .footer-sep { margin: 0 0.5rem; opacity: 0.4; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <a class="skip-link" href="#exerciseCard">Skip to flash card</a>
+
+  <header>
+    <h1>Key Signature <em>Flash Cards</em></h1>
+    <p class="subtitle">Read the signature · See the scale · Know the ledger notes</p>
+  </header>
+
+  <!-- USER MANUAL -->
+  <details>
+    <summary>How to use this app</summary>
+    <div class="panel-content">
+      <h3>The three levels</h3>
+      <p><strong>Level 1 — Key signatures.</strong> A clef and a key signature appear on the staff. The card names the major key and its relative minor, and lists the sharps or flats. The three signatures that have two common spellings (B / C♭, F♯ / G♭, C♯ / D♭) show both.</p>
+      <p><strong>Level 2 — Major scale.</strong> The major (Ionian) scale of the key, written out across the staff.</p>
+      <p><strong>Level 3 — Natural minor scale.</strong> The natural minor (Aeolian) scale of the <em>relative</em> minor — the same signature, no raised leading tone.</p>
+
+      <h3>About the scale layout</h3>
+      <p>Scales are filled edge to edge across a fixed window so two ledger lines appear above <em>and</em> below the staff on every card — treble runs A3→C6, bass runs C2→E4. Every note is labeled with its name so the ledger-line notes become familiar by sight. Gold labels mark the ledger-line notes; the colored noteheads mark the tonic (the "home" note of the scale).</p>
+
+      <h3>Modes</h3>
+      <p><strong>Learn</strong> shows the answer with the card. <strong>Quiz</strong> (Level 1 only for now) hides the names — read the signature, pick the key, and the card tells you if you were right. Either spelling of an enharmonic signature counts.</p>
+
+      <h3>Controls</h3>
+      <p><strong>Clef</strong> picks treble, bass, or a random clef per card. <strong>Order</strong> sets the deck sequence. <strong>Play</strong> plays the scale aloud in its written octaves; the audio toggle silences it for shared or late-night practice.</p>
+
+      <h3>Keyboard shortcuts</h3>
+      <p><kbd>←</kbd> / <kbd>→</kbd> previous / next card · <kbd>Space</kbd> play scale · <kbd>R</kbd> reveal (Quiz)</p>
+    </div>
+  </details>
+
+  <!-- ABOUT THE THEORY -->
+  <details>
+    <summary>A little theory</summary>
+    <div class="panel-content">
+      <h3>Why "look left first"</h3>
+      <p>The key signature sits at the far left of every staff and quietly governs every note that follows. Reading it before the notes is the single habit that separates fluent readers from note-by-note decoders, which is why these cards put the signature front and center.</p>
+      <h3>Relative minor</h3>
+      <p>Every key signature belongs to two keys at once: a major key and its relative minor, a minor third below. They share the exact same sharps or flats — only the "home" note differs. That is why each card names both, and why Level 3 draws the relative minor from the very same signature you read in Level 1.</p>
+      <h3>Enharmonic signatures</h3>
+      <p>Three signatures can be written two ways that sound identical: B major (5 sharps) and C♭ major (7 flats); F♯ major and G♭ major (6 each); C♯ major (7 sharps) and D♭ major (5 flats). Both spellings are "correct" — which one a composer chooses depends on context.</p>
+    </div>
+  </details>
+
+  <!-- AUDIO STATUS -->
+  <div id="audioStatus" class="audio-status loading" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span id="audioStatusText">Loading piano samples…</span>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls" role="region" aria-label="Flash card settings">
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="ctrl-label" id="level-label">Level</span>
+        <div class="toggle-row" role="group" aria-labelledby="level-label">
+          <button id="level-1" type="button" class="active" aria-pressed="true">1 · Signatures</button>
+          <button id="level-2" type="button" aria-pressed="false">2 · Major scale</button>
+          <button id="level-3" type="button" aria-pressed="false">3 · Natural minor</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="ctrl-label" id="mode-label">Mode</span>
+        <div class="toggle-row" role="group" aria-labelledby="mode-label">
+          <button id="mode-learn" type="button" class="active" aria-pressed="true">Learn</button>
+          <button id="mode-quiz" type="button" aria-pressed="false">Quiz</button>
+        </div>
+      </div>
+
+      <p class="mode-help-text" id="modeHelp"></p>
+    </div>
+
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="ctrl-label" id="clef-label">Clef</span>
+        <div class="toggle-row" role="group" aria-labelledby="clef-label">
+          <button id="clef-treble" type="button" class="active" aria-pressed="true">Treble</button>
+          <button id="clef-bass" type="button" aria-pressed="false">Bass</button>
+          <button id="clef-random" type="button" aria-pressed="false">Random</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="ctrl-label" id="order-label">Order</span>
+        <div class="toggle-row" role="group" aria-labelledby="order-label">
+          <button id="order-alpha" type="button" class="active" aria-pressed="true">Alphabetical</button>
+          <button id="order-fromc" type="button" aria-pressed="false">From C</button>
+          <button id="order-cw" type="button" aria-pressed="false">Circle ↻</button>
+          <button id="order-ccw" type="button" aria-pressed="false">Circle ↺</button>
+          <button id="order-random" type="button" aria-pressed="false">Random</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="control-group">
+        <span class="ctrl-label" id="start-label">Scale starts on</span>
+        <div class="toggle-row" role="group" aria-labelledby="start-label">
+          <button id="start-tonic" type="button" class="active" aria-pressed="true">Tonic</button>
+          <button id="start-lowest" type="button" aria-pressed="false">Lowest staff note</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label class="ctrl-label" for="keyPicker">Jump to key</label>
+        <select id="keyPicker" class="key-picker"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLASH CARD -->
+  <div class="exercise" id="exerciseCard">
+    <div class="exercise-header">
+      <span class="exercise-number" id="cardNumber">Card 1 / 15</span>
+      <span class="nav-status" id="navStatus"></span>
+    </div>
+    <h2 class="exercise-title" id="cardTitle">C major</h2>
+    <p class="exercise-prompt" id="cardPrompt"></p>
+
+    <div class="stave-container card-stave" id="staveContainer" aria-label="Music staff"></div>
+
+    <div class="legend" id="legend">
+      <span class="swatch"><span class="dot tonic" aria-hidden="true"></span> Tonic (home note)</span>
+      <span class="swatch"><span class="dot ledger" aria-hidden="true"></span> Ledger-line note name</span>
+    </div>
+
+    <!-- Quiz metrics -->
+    <div class="quiz-metrics" aria-live="off">
+      <div class="metric"><span class="num" id="mStreak">0</span><span class="lbl">Streak</span></div>
+      <div class="metric"><span class="num" id="mAcc">—</span><span class="lbl">Accuracy</span></div>
+      <div class="metric"><span class="num" id="mCount">0</span><span class="lbl">Answered</span></div>
+    </div>
+
+    <!-- Quiz choice grid -->
+    <div class="quiz-grid-wrapper">
+      <span class="quiz-grid-label">Which major key has this signature?</span>
+      <div class="key-choice-grid" id="choiceGrid" role="group" aria-label="Key choices"></div>
+    </div>
+
+    <!-- Quiz status -->
+    <div class="quiz-status hidden" id="quizStatus" role="status" aria-live="polite"></div>
+
+    <!-- Transport: navigation + playback together -->
+    <div class="audio-controls" role="group" aria-label="Card navigation and playback">
+      <button id="prevBtn" type="button" class="secondary">← Previous</button>
+      <button id="nextBtn" type="button" class="secondary">Next →</button>
+      <span class="transport-divider" aria-hidden="true"></span>
+      <button id="playBtn" type="button" disabled>▶ Play scale</button>
+      <button id="stopBtn" type="button" class="secondary" disabled>■ Stop</button>
+      <span class="audio-toggle">Audio
+        <button id="audioToggle" type="button" class="on" aria-pressed="true">On</button>
+      </span>
+    </div>
+
+    <!-- Reveal (learn mode shows always; quiz fills after answering) -->
+    <div class="reveal-panel learn-reveal" id="revealPanel">
+      <div class="reveal-grid-label">This card</div>
+      <div class="reveal-content" id="revealContent"></div>
+    </div>
+  </div>
+
+  <!-- CROSS-LINKS -->
+  <div class="cross-links" aria-label="The other trainers in this family">
+    <a href="https://filmnoises.github.io/Music-Reading/">
+      <span class="cl-name">Music Reading Trainer</span>
+      <span class="cl-desc">Read notes on the staff, one step at a time</span>
+    </a>
+    <a href="https://filmnoises.github.io/Ear-Training/">
+      <span class="cl-name">Ear Trainer</span>
+      <span class="cl-desc">Hear intervals and chords by ear</span>
+    </a>
+    <a href="https://filmnoises.github.io/Harmony-and-Scales/">
+      <span class="cl-name">Harmony &amp; Scales Trainer</span>
+      <span class="cl-desc">Build chords, scales, and blues voicings</span>
+    </a>
+  </div>
+
+  <div class="attribution">
+    <h4>Credits</h4>
+    <p>Piano samples: <strong>Salamander Grand Piano</strong> by Alexander Holm — <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC-BY 3.0</a>.</p>
+    <p>Audio engine: <strong>Tone.js</strong> by Yotam Mann — MIT. Notation: <strong><a href="https://github.com/0xfe/vexflow" target="_blank" rel="noopener">VexFlow</a></strong> — MIT.</p>
+  </div>
+
+  <footer>
+    <p>Key Signature Flash Cards · v0.1.0 · part of the musicianship-trainer family</p>
+  </footer>
+
+</div>
+
+<script>
+"use strict";
+(function () {
+  // ============================================================
+  // STATE
+  // ============================================================
+  let level     = 1;          // 1 | 2 | 3
+  let mode      = 'learn';    // 'learn' | 'quiz'
+  let clefPref  = 'treble';   // 'treble' | 'bass' | 'random'
+  let order     = 'alpha';    // 'alpha' | 'fromc' | 'cw' | 'ccw' | 'random'
+  let scaleStart = 'tonic';   // 'tonic' (default) | 'lowest' (window-fill, advanced)
+  let deck      = [];         // ordered array of key ids
+  let index     = 0;
+  let resolvedClef = 'treble'; // actual clef used for the current card
+  let audioOn   = true;
+  let audioReady = false;
+  let sampler   = null;
+  let answered  = false;      // quiz: has the current card been answered?
+
+  // quiz stats
+  let qStreak = 0, qCorrect = 0, qTotal = 0;
+
+  // ============================================================
+  // KEY DEFINITIONS — all 15 signatures
+  // sharps[] / flats[] list the LETTERS altered by the signature.
+  // majorTonic / minorTonic carry letter + accidental.
+  // enharm points to the id of the alternate spelling (if any).
+  // pc = pitch class of the major tonic (0..11) for the "From C" order.
+  // ============================================================
+  const KEYS = {
+    'C':  { id:'C',  major:'C major',  minor:'A minor',  vex:'C',  sharps:[],                  flats:[],                  majorTonic:{l:'c',a:''},  minorTonic:{l:'a',a:''},  acc:0, type:'natural', enharm:null, pc:0  },
+    'G':  { id:'G',  major:'G major',  minor:'E minor',  vex:'G',  sharps:['f'],               flats:[],                  majorTonic:{l:'g',a:''},  minorTonic:{l:'e',a:''},  acc:1, type:'sharp',   enharm:null, pc:7  },
+    'D':  { id:'D',  major:'D major',  minor:'B minor',  vex:'D',  sharps:['f','c'],           flats:[],                  majorTonic:{l:'d',a:''},  minorTonic:{l:'b',a:''},  acc:2, type:'sharp',   enharm:null, pc:2  },
+    'A':  { id:'A',  major:'A major',  minor:'F♯ minor', vex:'A',  sharps:['f','c','g'],       flats:[],                  majorTonic:{l:'a',a:''},  minorTonic:{l:'f',a:'#'}, acc:3, type:'sharp',   enharm:null, pc:9  },
+    'E':  { id:'E',  major:'E major',  minor:'C♯ minor', vex:'E',  sharps:['f','c','g','d'],   flats:[],                  majorTonic:{l:'e',a:''},  minorTonic:{l:'c',a:'#'}, acc:4, type:'sharp',   enharm:null, pc:4  },
+    'B':  { id:'B',  major:'B major',  minor:'G♯ minor', vex:'B',  sharps:['f','c','g','d','a'],flats:[],                 majorTonic:{l:'b',a:''},  minorTonic:{l:'g',a:'#'}, acc:5, type:'sharp',   enharm:'Cb', pc:11 },
+    'Fs': { id:'Fs', major:'F♯ major', minor:'D♯ minor', vex:'F#', sharps:['f','c','g','d','a','e'], flats:[],            majorTonic:{l:'f',a:'#'}, minorTonic:{l:'d',a:'#'}, acc:6, type:'sharp',   enharm:'Gb', pc:6  },
+    'Cs': { id:'Cs', major:'C♯ major', minor:'A♯ minor', vex:'C#', sharps:['f','c','g','d','a','e','b'], flats:[],        majorTonic:{l:'c',a:'#'}, minorTonic:{l:'a',a:'#'}, acc:7, type:'sharp',   enharm:'Db', pc:1  },
+    'F':  { id:'F',  major:'F major',  minor:'D minor',  vex:'F',  sharps:[],                  flats:['b'],               majorTonic:{l:'f',a:''},  minorTonic:{l:'d',a:''},  acc:1, type:'flat',    enharm:null, pc:5  },
+    'Bb': { id:'Bb', major:'B♭ major', minor:'G minor',  vex:'Bb', sharps:[],                  flats:['b','e'],           majorTonic:{l:'b',a:'b'}, minorTonic:{l:'g',a:''},  acc:2, type:'flat',    enharm:null, pc:10 },
+    'Eb': { id:'Eb', major:'E♭ major', minor:'C minor',  vex:'Eb', sharps:[],                  flats:['b','e','a'],       majorTonic:{l:'e',a:'b'}, minorTonic:{l:'c',a:''},  acc:3, type:'flat',    enharm:null, pc:3  },
+    'Ab': { id:'Ab', major:'A♭ major', minor:'F minor',  vex:'Ab', sharps:[],                  flats:['b','e','a','d'],   majorTonic:{l:'a',a:'b'}, minorTonic:{l:'f',a:''},  acc:4, type:'flat',    enharm:null, pc:8  },
+    'Db': { id:'Db', major:'D♭ major', minor:'B♭ minor', vex:'Db', sharps:[],                  flats:['b','e','a','d','g'], majorTonic:{l:'d',a:'b'}, minorTonic:{l:'b',a:'b'},acc:5, type:'flat',  enharm:'Cs', pc:1  },
+    'Gb': { id:'Gb', major:'G♭ major', minor:'E♭ minor', vex:'Gb', sharps:[],                  flats:['b','e','a','d','g','c'], majorTonic:{l:'g',a:'b'}, minorTonic:{l:'e',a:'b'},acc:6,type:'flat',enharm:'Fs', pc:6  },
+    'Cb': { id:'Cb', major:'C♭ major', minor:'A♭ minor', vex:'Cb', sharps:[],                  flats:['b','e','a','d','g','c','f'], majorTonic:{l:'c',a:'b'}, minorTonic:{l:'a',a:'b'},acc:7,type:'flat',enharm:'B', pc:11 }
+  };
+
+  // Canonical orderings -------------------------------------------------
+  // Alphabetical: by major letter A→G; within a letter natural, then flat, then sharp.
+  const ORDER_ALPHA = ['A','Ab','B','Bb','Cb','C','Cs','D','Db','E','Eb','F','Fs','G','Gb'];
+  // From C: chromatic ascent of the tonic pitch, beginning at C; enharmonic
+  // spellings shown back-to-back (sharp spelling first).
+  const ORDER_FROMC = ['C','Cs','Db','D','Eb','E','F','Fs','Gb','G','Ab','A','Bb','B','Cb'];
+  // Circle of fifths clockwise (adding sharps), enharmonic alternate inserted
+  // right after its primary spoke: B/Cb, F#/Gb, C#/Db.
+  const ORDER_CW    = ['C','G','D','A','E','B','Cb','Fs','Gb','Cs','Db','Ab','Eb','Bb','F'];
+  const ORDER_CCW   = ORDER_CW.slice().reverse();
+
+  function buildDeck() {
+    let base;
+    if (order === 'alpha') base = ORDER_ALPHA.slice();
+    else if (order === 'fromc') base = ORDER_FROMC.slice();
+    else if (order === 'cw') base = ORDER_CW.slice();
+    else if (order === 'ccw') base = ORDER_CCW.slice();
+    else { base = ORDER_ALPHA.slice(); shuffle(base); }
+    deck = base;
+  }
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+  }
+
+  // ============================================================
+  // MUSIC HELPERS
+  // ============================================================
+  const LETTER_ORDER = ['c','d','e','f','g','a','b'];
+  const LETTER_SEMI  = { c:0, d:2, e:4, f:5, g:7, a:9, b:11 };
+  function accOffset(a) { return a === '#' ? 1 : a === 'b' ? -1 : a === '##' ? 2 : a === 'bb' ? -2 : 0; }
+  function midiOf(letter, acc, oct) { return (oct + 1) * 12 + LETTER_SEMI[letter] + accOffset(acc); }
+  function accSym(a) { return a === '#' ? '♯' : a === 'b' ? '♭' : a === '##' ? '𝄪' : a === 'bb' ? '𝄫' : ''; }
+
+  // The 7 spelled diatonic pitch classes of a key (major scale order).
+  function diatonicNotes(key) {
+    const start = LETTER_ORDER.indexOf(key.majorTonic.l);
+    const out = [];
+    for (let i = 0; i < 7; i++) {
+      const L = LETTER_ORDER[(start + i) % 7];
+      const a = key.sharps.indexOf(L) !== -1 ? '#' : key.flats.indexOf(L) !== -1 ? 'b' : '';
+      out.push({ l: L, a: a });
+    }
+    return out;
+  }
+
+  // Fixed ledger windows (sounding MIDI). Treble A3..C6, Bass C2..E4.
+  const WINDOW = { treble: { lo: 57, hi: 84 }, bass: { lo: 36, hi: 64 } };
+
+  // Every diatonic note inside the clef window, ascending.
+  function scaleWindow(key, clef) {
+    const w = WINDOW[clef];
+    const dia = diatonicNotes(key);
+    const notes = [];
+    for (let oct = 0; oct <= 8; oct++) {
+      for (let k = 0; k < dia.length; k++) {
+        const m = midiOf(dia[k].l, dia[k].a, oct);
+        if (m >= w.lo && m <= w.hi) notes.push({ l: dia[k].l, a: dia[k].a, oct: oct, midi: m });
+      }
+    }
+    notes.sort(function (x, y) { return x.midi - y.midi; });
+    return notes;
+  }
+
+  // The 7 diatonic pitch classes of the key, rotated to begin on `tonic`
+  // (so a relative-minor card starts on its own tonic, not the major tonic).
+  function diatonicScaleFromTonic(key, tonic) {
+    const all = diatonicNotes(key); // 7 pcs, major-tonic order
+    let startIdx = 0;
+    for (let i = 0; i < all.length; i++) {
+      if (all[i].l === tonic.l && all[i].a === tonic.a) { startIdx = i; break; }
+    }
+    const out = [];
+    for (let i = 0; i < 7; i++) out.push(all[(startIdx + i) % 7]);
+    return out;
+  }
+
+  // Register anchor: the tonic-start scale begins on the lowest tonic octave
+  // at or above this pitch, so each clef gets a natural, readable register.
+  const TONIC_ANCHOR = { treble: 57, bass: 43 }; // A3 / G2
+
+  // One octave, tonic up to tonic (8 notes). Used for the simple default view.
+  function scaleFromTonic(key, clef, tonic) {
+    const pcs = diatonicScaleFromTonic(key, tonic);
+    const anchor = TONIC_ANCHOR[clef];
+    let oct = 4;
+    for (let o = 0; o <= 8; o++) {
+      if (midiOf(tonic.l, tonic.a, o) >= anchor) { oct = o; break; }
+    }
+    const idx = function (l) { return LETTER_ORDER.indexOf(l); };
+    const out = [];
+    for (let i = 0; i <= 7; i++) {
+      const pc = pcs[i % 7];
+      if (i > 0) {
+        const prev = pcs[(i - 1) % 7];
+        if (idx(pc.l) <= idx(prev.l)) oct++; // letter wrapped past B → next octave
+      }
+      out.push({ l: pc.l, a: pc.a, oct: oct, midi: midiOf(pc.l, pc.a, oct) });
+    }
+    return out;
+  }
+
+  // Dispatcher: which note set a scale card / playback should use.
+  function scaleNotes(key, clef, tonic) {
+    return scaleStart === 'tonic'
+      ? scaleFromTonic(key, clef, tonic)
+      : scaleWindow(key, clef);
+  }
+
+  // Does a note sit ON or BEYOND a ledger line for its clef? Ledger lines are
+  // a matter of STAFF POSITION (letter + octave), not sounding pitch — so a
+  // C♯ on the middle-C ledger line counts even though its MIDI differs from C.
+  const LETTER_INDEX = { c:0, d:1, e:2, f:3, g:4, a:5, b:6 };
+  function staffPos(letter, oct) { return oct * 7 + LETTER_INDEX[letter]; }
+  function isLedgerZone(letter, oct, clef) {
+    const p = staffPos(letter, oct);
+    if (clef === 'treble') return p <= 28 || p >= 40; // C4 (middle C) & below, A5 & above
+    return p <= 16 || p >= 28;                        // E2 & below, C4 (middle C) & above
+  }
+
+  function vexKey(n) { return n.l + n.a + '/' + n.oct; }
+  function vexToTone(n) { return n.l.toUpperCase() + n.a + n.oct; }
+  function noteName(n) { return n.l.toUpperCase() + accSym(n.a); }
+
+  // ============================================================
+  // AUDIO
+  // ============================================================
+  // Salamander base — tonejs.github.io is the verified-working host used across
+  // the family. (cdnjs is the documented preference; swap the base if you move it.)
+  const SALAMANDER_BASE = "https://tonejs.github.io/audio/salamander/";
+  const audioStatusEl   = document.getElementById('audioStatus');
+  const audioStatusText = document.getElementById('audioStatusText');
+
+  let contextResumed = false;
+  function resumeAudioCtx() {
+    if (contextResumed) return;
+    contextResumed = true;
+    if (window.Tone) Tone.start().catch(function (e) { console.warn('Audio resume failed:', e); });
+  }
+  ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+    document.addEventListener(ev, resumeAudioCtx, { once: true, passive: true });
+  });
+
+  function initAudio() {
+    if (!window.Tone) {
+      audioStatusEl.classList.remove('loading');
+      audioStatusText.textContent = "Audio engine missing. Cards still work silently.";
+      return;
+    }
+    sampler = new Tone.Sampler({
+      urls: {
+        "A0":"A0.mp3","C1":"C1.mp3","D#1":"Ds1.mp3","F#1":"Fs1.mp3",
+        "A1":"A1.mp3","C2":"C2.mp3","D#2":"Ds2.mp3","F#2":"Fs2.mp3",
+        "A2":"A2.mp3","C3":"C3.mp3","D#3":"Ds3.mp3","F#3":"Fs3.mp3",
+        "A3":"A3.mp3","C4":"C4.mp3","D#4":"Ds4.mp3","F#4":"Fs4.mp3",
+        "A4":"A4.mp3","C5":"C5.mp3","D#5":"Ds5.mp3","F#5":"Fs5.mp3",
+        "A5":"A5.mp3","C6":"C6.mp3","D#6":"Ds6.mp3","F#6":"Fs6.mp3",
+        "A6":"A6.mp3","C7":"C7.mp3","D#7":"Ds7.mp3","F#7":"Fs7.mp3",
+        "A7":"A7.mp3","C8":"C8.mp3"
+      },
+      release: 1.2, baseUrl: SALAMANDER_BASE,
+      onload: function () {
+        audioReady = true;
+        audioStatusEl.classList.replace('loading', 'ready');
+        audioStatusText.textContent = "Piano samples loaded — audio ready.";
+        updatePlayButtons();
+        setTimeout(function () { audioStatusEl.classList.add('hidden'); }, 2500);
+      },
+      onerror: function (err) {
+        audioStatusEl.classList.remove('loading');
+        audioStatusText.textContent = "Audio failed to load. Cards still work silently.";
+        console.error("Audio load error:", err);
+      }
+    }).toDestination();
+    sampler.volume.value = -6;
+  }
+
+  // Stoppable sequential playback via cancelable timeouts.
+  let playTimers = [];
+  let isPlaying = false;
+  function stopPlayback() {
+    playTimers.forEach(function (t) { clearTimeout(t); });
+    playTimers = [];
+    isPlaying = false;
+    if (sampler && sampler.releaseAll) { try { sampler.releaseAll(); } catch (e) {} }
+    document.getElementById('stopBtn').disabled = true;
+  }
+  function playScale(notes) {
+    if (!audioReady || !sampler || !audioOn || !notes.length) return;
+    stopPlayback();
+    isPlaying = true;
+    document.getElementById('stopBtn').disabled = false;
+    const step = 0.42; // seconds per note
+    notes.forEach(function (n, i) {
+      const t = setTimeout(function () {
+        if (sampler) sampler.triggerAttackRelease(vexToTone(n), 0.6);
+      }, i * step * 1000);
+      playTimers.push(t);
+    });
+    const end = setTimeout(function () { isPlaying = false; document.getElementById('stopBtn').disabled = true; },
+      notes.length * step * 1000 + 200);
+    playTimers.push(end);
+  }
+
+  function currentScaleNotes() {
+    const key = KEYS[deck[index]];
+    const tonic = level === 3 ? key.minorTonic : key.majorTonic;
+    return scaleNotes(key, resolvedClef, tonic);
+  }
+
+  // ============================================================
+  // VEXFLOW RENDERING
+  // ============================================================
+  const VF = window.Vex ? Vex.Flow : null;
+
+  function patchSvgBackground(container) {
+    const svg = container.querySelector('svg');
+    if (!svg) return;
+    if (svg.querySelector('.vf-bg-rect')) return;
+    const w = parseFloat(svg.getAttribute('width') || (svg.viewBox && svg.viewBox.baseVal.width) || 600);
+    const h = parseFloat(svg.getAttribute('height') || (svg.viewBox && svg.viewBox.baseVal.height) || 240);
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    rect.setAttribute('class', 'vf-bg-rect');
+    rect.setAttribute('x', '0'); rect.setAttribute('y', '0');
+    rect.setAttribute('width', w + 20); rect.setAttribute('height', h + 60);
+    rect.setAttribute('fill', '#ffffff');
+    svg.insertBefore(rect, svg.firstChild);
+  }
+
+  function needsKeySig(key) { return key.sharps.length > 0 || key.flats.length > 0; }
+
+  // Level 1: clef + key signature only, no notes.
+  function renderSignature(container, key, clef) {
+    const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+    renderer.resize(360, 200);
+    const ctx = renderer.getContext();
+    const stave = new VF.Stave(10, 60, 320);
+    stave.addClef(clef);
+    if (needsKeySig(key)) stave.addKeySignature(key.vex);
+    stave.setContext(ctx).draw();
+    patchSvgBackground(container);
+  }
+
+  // Levels 2 & 3: window-filled scale with labels + tonic highlight.
+  function renderScale(container, key, clef, tonic) {
+    const notes = scaleNotes(key, clef, tonic);
+    const n = notes.length;
+    const svgW = Math.max(640, n * 44 + 130);
+    const svgH = 250;
+    const staveY = 78;
+
+    const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+    renderer.resize(svgW, svgH);
+    const ctx = renderer.getContext();
+
+    const stave = new VF.Stave(10, staveY, svgW - 28);
+    stave.addClef(clef);
+    if (needsKeySig(key)) stave.addKeySignature(key.vex);
+    stave.setContext(ctx).draw();
+
+    // The key signature handles every accidental, so noteheads carry no
+    // explicit accidental glyph — this is authentic sheet music.
+    const vfNotes = notes.map(function (nd) {
+      const isTonic = nd.l === tonic.l && nd.a === tonic.a;
+      const sn = new VF.StaveNote({ keys: [vexKey(nd)], duration: 'q', clef: clef });
+      if (isTonic) sn.setStyle({ fillStyle: '#9c5d0e', strokeStyle: '#9c5d0e' });
+      return sn;
+    });
+
+    VF.Formatter.FormatAndDraw(ctx, stave, vfNotes);
+    patchSvgBackground(container);
+
+    // Letter-name labels beneath each note.
+    const svgEl = container.querySelector('svg');
+    if (!svgEl) return;
+    vfNotes.forEach(function (vn, i) {
+      const nd = notes[i];
+      let x = null;
+      try { x = vn.getAbsoluteX ? vn.getAbsoluteX() : null; } catch (e) {}
+      if (x === null) return;
+      const isTonic = nd.l === tonic.l && nd.a === tonic.a;
+      const ledger = isLedgerZone(nd.l, nd.oct, clef);
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', x);
+      txt.setAttribute('y', svgH - 10);
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+      txt.setAttribute('font-size', ledger || isTonic ? '12' : '11');
+      txt.setAttribute('font-weight', ledger || isTonic ? '600' : '400');
+      txt.setAttribute('fill', isTonic ? '#9c5d0e' : ledger ? '#d4a24c' : '#8a7a64');
+      txt.textContent = noteName(nd);
+      svgEl.appendChild(txt);
+    });
+  }
+
+  // ============================================================
+  // CARD RENDERING
+  // ============================================================
+  function resolveClef() {
+    if (clefPref === 'random') resolvedClef = Math.random() < 0.5 ? 'treble' : 'bass';
+    else resolvedClef = clefPref;
+  }
+
+  function clefName(c) { return c === 'treble' ? 'Treble (G clef)' : 'Bass (F clef)'; }
+
+  function renderCard() {
+    stopPlayback();
+    const key = KEYS[deck[index]];
+    const container = document.getElementById('staveContainer');
+    container.innerHTML = '';
+
+    document.getElementById('cardNumber').textContent = 'Card ' + (index + 1) + ' / ' + deck.length;
+    document.getElementById('navStatus').textContent = clefName(resolvedClef);
+
+    // Title
+    const titleEl = document.getElementById('cardTitle');
+    const promptEl = document.getElementById('cardPrompt');
+    const legendEl = document.getElementById('legend');
+
+    if (mode === 'quiz') {
+      // Quiz: hide the key's identity until answered.
+      titleEl.innerHTML = '<span class="minor-name">Read the signature…</span>';
+      promptEl.textContent = '';
+      legendEl.classList.add('hidden');
+    } else {
+      titleEl.innerHTML = key.major + ' <span class="minor-name">/ ' + key.minor + '</span>';
+      promptEl.textContent = levelPrompt(key);
+      legendEl.classList.toggle('hidden', level === 1);
+    }
+
+    if (!VF) {
+      container.innerHTML = '<p style="color:#900;padding:1rem;">Notation engine failed to load.</p>';
+    } else if (level === 1) {
+      renderSignature(container, key, resolvedClef);
+    } else if (level === 2) {
+      renderScale(container, key, resolvedClef, key.majorTonic);
+    } else {
+      renderScale(container, key, resolvedClef, key.minorTonic);
+    }
+
+    renderReveal(key);
+    renderQuiz(key);
+    updatePlayButtons();
+    syncKeyPicker();
+  }
+
+  function levelPrompt(key) {
+    if (level === 1) return 'The clef and key signature. ' + accDescription(key) + '.';
+    if (level === 2) return 'The major scale — tonic is ' + tonicLabel(key.majorTonic) + '.';
+    return 'The natural minor scale — tonic is ' + tonicLabel(key.minorTonic) + '.';
+  }
+  function tonicLabel(t) { return t.l.toUpperCase() + accSym(t.a); }
+
+  function accDescription(key) {
+    if (key.acc === 0) return 'No sharps or flats';
+    const letters = (key.type === 'sharp' ? key.sharps : key.flats).map(function (l) {
+      return l.toUpperCase() + (key.type === 'sharp' ? '♯' : '♭');
+    });
+    const word = key.acc === 1 ? (key.type === 'sharp' ? 'sharp' : 'flat')
+                                : (key.type === 'sharp' ? 'sharps' : 'flats');
+    return key.acc + ' ' + word + ': ' + letters.join(', ');
+  }
+
+  function renderReveal(key) {
+    const content = document.getElementById('revealContent');
+    let html = '';
+    html += row('Major', key.major);
+    html += row('Relative minor', key.minor);
+    html += row('Signature', accDescription(key));
+    if (key.enharm) {
+      const alt = KEYS[key.enharm];
+      html += row('Also written', alt.major + ' / ' + alt.minor +
+        ' <span class="alt">(' + accDescription(alt) + ')</span>');
+    }
+    content.innerHTML = html;
+  }
+  function row(label, value) {
+    return '<div class="row"><span class="row-label">' + label +
+      '</span><span class="row-value">' + value + '</span></div>';
+  }
+
+  // ============================================================
+  // QUIZ (Level 1 only)
+  // ============================================================
+  function renderQuiz(key) {
+    const card = document.getElementById('exerciseCard');
+    const isQuiz = mode === 'quiz';
+    card.classList.toggle('quiz-active', isQuiz);
+    const statusEl = document.getElementById('quizStatus');
+    statusEl.classList.add('hidden');
+    answered = false;
+
+    if (!isQuiz) return;
+
+    // Build the choice grid: all 15 major names, primary spellings only kept
+    // distinct (enharmonics listed separately so both are pickable).
+    const grid = document.getElementById('choiceGrid');
+    grid.innerHTML = '';
+    ORDER_FROMC.forEach(function (kid) {
+      const k = KEYS[kid];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice-btn';
+      btn.textContent = k.major;
+      btn.setAttribute('data-id', kid);
+      btn.addEventListener('click', function () { answerQuiz(kid); });
+      grid.appendChild(btn);
+    });
+    updateMetrics();
+  }
+
+  function answerQuiz(pickedId, isReveal) {
+    if (answered) return;
+    answered = true;
+    const key = KEYS[deck[index]];
+    const correctIds = [key.id];
+    if (key.enharm) correctIds.push(key.enharm);
+    // A reveal ("show me / give up") never counts as a correct answer, even
+    // though we route it through here to paint the correct choice green.
+    const isCorrect = !isReveal && correctIds.indexOf(pickedId) !== -1;
+
+    // Mark buttons
+    const btns = document.querySelectorAll('#choiceGrid .choice-btn');
+    btns.forEach(function (b) {
+      const id = b.getAttribute('data-id');
+      b.disabled = true;
+      if (correctIds.indexOf(id) !== -1) b.classList.add('correct');
+      else if (id === pickedId) b.classList.add('incorrect');
+    });
+
+    // Stats
+    qTotal++;
+    if (isCorrect) { qCorrect++; qStreak++; } else { qStreak = 0; }
+    updateMetrics();
+
+    // Status + reveal identity
+    const statusEl = document.getElementById('quizStatus');
+    statusEl.classList.remove('hidden', 'correct', 'incorrect');
+    if (isCorrect) {
+      statusEl.classList.add('correct');
+      statusEl.innerHTML = '<span class="icon">✓</span>Correct — ' + key.major + ' / ' + key.minor + '.';
+    } else if (isReveal) {
+      statusEl.classList.add('incorrect');
+      statusEl.innerHTML = '<span class="icon">○</span>Answer shown — ' + key.major + ' / ' + key.minor + '. ' +
+        accDescription(key) + '.';
+    } else {
+      statusEl.classList.add('incorrect');
+      statusEl.innerHTML = '<span class="icon">✗</span>This is ' + key.major + ' / ' + key.minor + '. ' +
+        accDescription(key) + '.';
+    }
+    // Reveal the title now that it's answered
+    document.getElementById('cardTitle').innerHTML =
+      key.major + ' <span class="minor-name">/ ' + key.minor + '</span>';
+  }
+
+  function revealQuizAnswer() {
+    if (mode !== 'quiz' || answered) return;
+    const key = KEYS[deck[index]];
+    answerQuiz(key.id, true); // give-up: paints the answer, counts as a miss
+  }
+
+  function updateMetrics() {
+    document.getElementById('mStreak').textContent = qStreak;
+    document.getElementById('mCount').textContent = qTotal;
+    document.getElementById('mAcc').textContent = qTotal ? Math.round((qCorrect / qTotal) * 100) + '%' : '—';
+  }
+
+  // ============================================================
+  // PLAY BUTTONS
+  // ============================================================
+  function updatePlayButtons() {
+    const playBtn = document.getElementById('playBtn');
+    playBtn.disabled = !audioReady || !audioOn;
+    playBtn.textContent = level === 1 ? '▶ Play major scale'
+                        : level === 2 ? '▶ Play major scale'
+                                      : '▶ Play minor scale';
+  }
+
+  // ============================================================
+  // CONTROL WIRING
+  // ============================================================
+  function setActive(buttonSelector, activeBtn) {
+    document.querySelectorAll(buttonSelector).forEach(function (b) {
+      const on = b === activeBtn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function updateModeHelp() {
+    const help = document.getElementById('modeHelp');
+    let txt;
+    if (level === 1) txt = mode === 'quiz'
+      ? '<strong>Level 1 · Quiz.</strong> Read the signature and name the major key. Either spelling of an enharmonic signature counts.'
+      : '<strong>Level 1 · Learn.</strong> Each card shows a key signature with its major and relative-minor names.';
+    else if (level === 2) txt = '<strong>Level 2 · Major scale.</strong> The major scale written across the staff, ledger lines and all.';
+    else txt = '<strong>Level 3 · Natural minor.</strong> The relative natural minor scale of the same signature.';
+    help.innerHTML = txt;
+  }
+
+  function refreshQuizAvailability() {
+    // Quiz is Level 1 only in v0.1.0.
+    const quizBtn = document.getElementById('mode-quiz');
+    const allowed = level === 1;
+    quizBtn.disabled = !allowed;
+    quizBtn.title = allowed ? '' : 'Quiz is available for Level 1 in this version';
+    if (!allowed && mode === 'quiz') {
+      mode = 'learn';
+      setModeActive(document.getElementById('mode-learn'));
+    }
+  }
+
+  function wire() {
+    // Level
+    [['level-1',1],['level-2',2],['level-3',3]].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        level = pair[1];
+        setActive('button[id^="level-"]', this);
+        refreshQuizAvailability();
+        updateModeHelp();
+        renderCard();
+      });
+    });
+
+    // Mode
+    document.getElementById('mode-learn').addEventListener('click', function () {
+      mode = 'learn'; setModeActive(this); updateModeHelp(); renderCard();
+    });
+    document.getElementById('mode-quiz').addEventListener('click', function () {
+      if (this.disabled) return;
+      mode = 'quiz'; setModeActive(this); updateModeHelp(); renderCard();
+    });
+
+    // Clef
+    [['clef-treble','treble'],['clef-bass','bass'],['clef-random','random']].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        clefPref = pair[1];
+        setActive('button[id^="clef-"]', this);
+        resolveClef();
+        renderCard();
+      });
+    });
+
+    // Order
+    [['order-alpha','alpha'],['order-fromc','fromc'],['order-cw','cw'],['order-ccw','ccw'],['order-random','random']].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        order = pair[1];
+        setActive('button[id^="order-"]', this);
+        buildDeck(); index = 0; resolveClef(); renderCard();
+      });
+    });
+
+    // Scale start (tonic vs lowest staff note) — affects Levels 2 & 3 + playback
+    [['start-tonic','tonic'],['start-lowest','lowest']].forEach(function (pair) {
+      document.getElementById(pair[0]).addEventListener('click', function () {
+        scaleStart = pair[1];
+        setActive('button[id^="start-"]', this);
+        renderCard();
+      });
+    });
+
+    // Jump to key
+    document.getElementById('keyPicker').addEventListener('change', function () {
+      const at = deck.indexOf(this.value);
+      if (at === -1) return;
+      index = at;
+      resolveClef();
+      renderCard();
+    });
+
+    // Audio toggle
+    document.getElementById('audioToggle').addEventListener('click', function () {
+      audioOn = !audioOn;
+      this.classList.toggle('on', audioOn);
+      this.setAttribute('aria-pressed', audioOn ? 'true' : 'false');
+      this.textContent = audioOn ? 'On' : 'Off';
+      if (!audioOn) stopPlayback();
+      updatePlayButtons();
+    });
+
+    // Play / Stop
+    document.getElementById('playBtn').addEventListener('click', function () { playScale(currentScaleNotes()); });
+    document.getElementById('stopBtn').addEventListener('click', stopPlayback);
+
+    // Nav
+    document.getElementById('prevBtn').addEventListener('click', function () { go(-1); });
+    document.getElementById('nextBtn').addEventListener('click', function () { go(1); });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', function (e) {
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (e.key === 'ArrowLeft') { go(-1); }
+      else if (e.key === 'ArrowRight') { go(1); }
+      else if (e.key === ' ') { e.preventDefault(); playScale(currentScaleNotes()); }
+      else if (e.key === 'r' || e.key === 'R') { revealQuizAnswer(); }
+    });
+  }
+
+  function setModeActive(btn) {
+    ['mode-learn','mode-quiz'].forEach(function (id) {
+      const b = document.getElementById(id);
+      const on = b === btn;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function go(dir) {
+    index = (index + dir + deck.length) % deck.length;
+    resolveClef();
+    renderCard();
+  }
+
+  // Fill the "Jump to key" menu once, in a stable chromatic-from-C order
+  // (enharmonic spellings sit side by side). This order is intentionally
+  // independent of the practice "Order" control, so the menu never reshuffles
+  // under the user when they change how the deck is sequenced.
+  function populateKeyPicker() {
+    const sel = document.getElementById('keyPicker');
+    sel.innerHTML = '';
+    ORDER_FROMC.forEach(function (kid) {
+      const k = KEYS[kid];
+      const opt = document.createElement('option');
+      opt.value = kid;
+      opt.textContent = k.major + ' · ' + k.minor;
+      sel.appendChild(opt);
+    });
+  }
+
+  // Keep the menu showing whatever card is on screen, however we got there
+  // (prev/next, arrow keys, order change, or the menu itself).
+  function syncKeyPicker() {
+    const sel = document.getElementById('keyPicker');
+    if (sel) sel.value = deck[index];
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  function init() {
+    buildDeck();
+    resolveClef();
+    refreshQuizAvailability();
+    updateModeHelp();
+    populateKeyPicker();
+    wire();
+    initAudio();
+    renderCard();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
